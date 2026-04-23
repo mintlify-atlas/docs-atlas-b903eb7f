@@ -1,0 +1,56 @@
+---
+title: "Short URL: self-hosted URL shortening REST API service"
+description: "Short URL is a self-hosted REST API for creating and managing shortened URLs with access tracking and rate limiting, built with Express.js and MongoDB."
+---
+
+Short URL is a self-hosted REST API that turns long URLs into compact, shareable short codes. Built on Express.js with MongoDB persistence, it gives you full CRUD control over your shortened links and includes built-in access tracking so you can monitor how often each link is used.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the API running and shorten your first URL in minutes
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration">
+    Set up environment variables and connect to MongoDB
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/create-short-url">
+    Explore every endpoint with full request and response details
+  </Card>
+  <Card title="Deployment Guide" icon="server" href="/guides/deployment">
+    Deploy with Docker Compose for a production-ready setup
+  </Card>
+</CardGroup>
+
+## What Short URL does
+
+Short URL accepts a long URL and returns a 6-character alphanumeric short code. You can share the short code, resolve it back to the original URL, update the destination, or delete it entirely. Every resolution increments an access counter so you always know how many times a link has been used.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Unique short codes" icon="link">
+    Each URL gets a collision-safe 6-character code generated with nanoid
+  </Card>
+  <Card title="Access tracking" icon="chart-bar">
+    Every resolution increments an access counter stored in MongoDB
+  </Card>
+  <Card title="Rate limiting" icon="shield">
+    100 requests per 15 minutes per IP, with standard rate limit headers
+  </Card>
+  <Card title="CORS control" icon="globe">
+    Allowlist-based CORS with environment-configurable production origins
+  </Card>
+</CardGroup>
+
+## API at a glance
+
+| Method | Path | Description |
+|--------|------|-------------|
+| `POST` | `/url/shorten` | Create a shortened URL |
+| `GET` | `/url/shorten/:code` | Resolve a short code to its original URL |
+| `GET` | `/url/shorten/:code/stats` | Retrieve access statistics |
+| `PUT` | `/url/shorten/:code` | Update the destination URL |
+| `DELETE` | `/url/shorten/:code` | Delete a shortened URL |
+
+<Note>
+  Short URL is designed to be self-hosted. You bring your own MongoDB instance — Docker Compose makes this easy for local development.
+</Note>

@@ -1,0 +1,106 @@
+---
+title: "Deploy Short URL with Docker Compose and Node.js"
+description: "Run Short URL locally or in production using Docker Compose to manage the MongoDB dependency alongside the Express.js API server on any host."
+---
+
+Short URL requires a running MongoDB instance. Docker Compose manages that dependency for you, spinning up a containerized MongoDB with a persistent volume so your data survives restarts. Once MongoDB is running, you install the Node.js dependencies and start the API server separately.
+
+## Prerequisites
+
+- [Docker](https://docs.docker.com/get-docker/) and Docker Compose installed
+- [Node.js](https://nodejs.org/) 18 or later
+- [pnpm](https://pnpm.io/installation) installed globally
+
+## Docker Compose configuration
+
+The `docker-compose.yml` at the project root defines a single `mongodb` service:
+
+```yaml docker-compose.yml
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:latest
+    container_name: mongo_container
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD}
+    ports:
+      - 27017:27017
+    volumes:
+      - mongodb_data:/data/db
+  
+volumes:
+  mongodb_data:
+```
+
+The `restart: always` policy means MongoDB restarts automatically if the container crashes or the host machine reboots. The named volume `mongodb_data` persists your data across container restarts.
+
+## Deployment steps
+
+<Steps>
+  <Step title="Set environment variables">
+    Create a `.env` file in the project root. At minimum you need the MongoDB credentials and the API port:
+
+    ```bash .env
+    MONGO_ROOT_USER=your_username
+    MONGO_ROOT_PASSWORD=your_password
+    PORT=3000
+    FRONTEND_PROD_URL=https://your-frontend.example.com
+    ```
+
+    Docker Compose reads `MONGO_ROOT_USER` and `MONGO_ROOT_PASSWORD` from this file when it starts the container.
+  </Step>
+  <Step title="Start MongoDB">
+    Run Docker Compose in detached mode so MongoDB starts in the background:
+
+    ```bash
+    docker-compose up -d
+    ```
+
+    You can verify the container is running with `docker ps`. The MongoDB port `27017` is mapped to your host so the API can connect to it.
+  </Step>
+  <Step title="Install dependencies">
+    Install the Node.js dependencies with pnpm:
+
+    ```bash
+    pnpm install
+    ```
+  </Step>
+  <Step title="Start the API server">
+    Start the server for production:
+
+    ```bash
+    node index.js
+    ```
+
+    Or start with file-watching for development:
+
+    ```bash
+    node --watch index.js
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  The server port is controlled by the `PORT` environment variable read from your `.env` file. If `PORT` is not set, the server will start but `app.listen` will receive `undefined` — always set `PORT` explicitly.
+</Note>
+
+## Development shortcut
+
+The `predev` npm script automatically runs `docker-compose up -d` before starting the watcher, so you can start everything with a single command:
+
+```bash
+pnpm dev
+```
+
+This runs `docker-compose up -d` first (the `predev` hook), then `node --watch index.js` (the `dev` script). You don't need to start MongoDB manually when using this command.
+
+## Production considerations
+
+**Persistent volume** — The `mongodb_data` named volume keeps your data when you stop or recreate the container. Avoid using bind mounts in production unless you have a specific backup strategy in place.
+
+**Environment variable security** — Never commit your `.env` file to version control. In a CI/CD pipeline or cloud environment, inject `MONGO_ROOT_USER`, `MONGO_ROOT_PASSWORD`, `PORT`, and `FRONTEND_PROD_URL` as environment secrets rather than writing them to disk.
+
+**MongoDB access** — The root credentials you set via `MONGO_ROOT_USER` and `MONGO_ROOT_PASSWORD` are used to initialize the database. Make sure you use a strong, unique password and restrict network access to port `27017` in your firewall rules so only the API server can reach it.

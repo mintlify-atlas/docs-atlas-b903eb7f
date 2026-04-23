@@ -1,0 +1,88 @@
+---
+title: "Rate limiting: 100 requests per 15 minutes per IP"
+description: "Short URL enforces 100 requests per 15-minute window per IP using express-rate-limit. Exceeding the limit returns HTTP 429 with a JSON error body."
+---
+
+Every request to the Short URL API passes through a rate limiter before reaching any route handler. The limiter tracks requests by IP address and enforces a sliding window of 15 minutes. When a client exceeds the limit, the API responds with HTTP `429` and a JSON error message — no partial credit is given for requests within the window after the limit is hit.
+
+## How the rate limiter works
+
+The rate limiter is configured in `app/utils/rate-limiter.js` using `express-rate-limit`:
+
+```javascript app/utils/rate-limiter.js
+import { rateLimit } from "express-rate-limit"
+
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 100,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: {
+        message: "Demasiadas request desde esta IP, inténtalo de nuevo mas tarde "
+    }
+})
+
+export default limiter;
+```
+
+| Setting | Value | Meaning |
+|---------|-------|---------|
+| `windowMs` | `15 * 60 * 1000` (900 000 ms) | Each window lasts 15 minutes |
+| `limit` | `100` | Max requests per IP per window |
+| `standardHeaders` | `'draft-8'` | Sends `RateLimit-*` headers per the IETF draft-8 spec |
+| `legacyHeaders` | `false` | `X-RateLimit-*` headers are not sent |
+
+## Rate limit response headers
+
+On every response, the API includes headers that tell you your current rate limit status:
+
+```http
+RateLimit-Limit: 100
+RateLimit-Remaining: 73
+RateLimit-Reset: 1745432100
+```
+
+`RateLimit-Reset` is a Unix timestamp (seconds) indicating when the current window expires and your limit resets to 100.
+
+<Info>
+  Your rate limit window resets 15 minutes after your **first** request in that window — not after the last one. Each IP gets its own independent window.
+</Info>
+
+## 429 response
+
+When you exceed 100 requests within the 15-minute window, the API returns:
+
+```http
+HTTP/1.1 429 Too Many Requests
+RateLimit-Limit: 100
+RateLimit-Remaining: 0
+RateLimit-Reset: 1745432100
+Content-Type: application/json
+```
+
+```json
+{
+  "message": "Demasiadas request desde esta IP, inténtalo de nuevo mas tarde "
+}
+```
+
+All requests after the limit is reached within the same window receive `429` until the window resets.
+
+<Tip>
+  When you receive a `429`, read the `RateLimit-Reset` header to know exactly when to retry. Implement exponential backoff in your client: wait until `RateLimit-Reset`, and if you still hit `429` (for example, due to clock skew), double your wait time on each retry. Avoid hammering the API on a fixed interval — it wastes your quota if the window hasn't fully reset.
+
+  ```javascript
+  async function requestWithBackoff(url, options, attempt = 0) {
+    const response = await fetch(url, options);
+    if (response.status === 429) {
+      const reset = response.headers.get('RateLimit-Reset');
+      const waitMs = reset
+        ? (Number(reset) * 1000 - Date.now()) * Math.pow(2, attempt)
+        : 1000 * Math.pow(2, attempt);
+      await new Promise(r => setTimeout(r, Math.max(waitMs, 1000)));
+      return requestWithBackoff(url, options, attempt + 1);
+    }
+    return response;
+  }
+  ```
+</Tip>

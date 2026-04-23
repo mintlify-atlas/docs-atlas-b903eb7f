@@ -1,0 +1,42 @@
+---
+title: "DELETE /url/shorten/:code — Permanently remove a short URL"
+description: "Permanently delete a short URL by its short code. Returns HTTP 204 No Content on success. The short code stops resolving immediately and is unrecoverable."
+---
+
+Use this endpoint to permanently remove a short URL from the database. Once deleted, the short code will no longer resolve and cannot be recovered. A successful deletion returns HTTP `204 No Content` with an empty body.
+
+<Warning>
+  Deletion is permanent and cannot be undone. Any existing links that use the deleted short code will stop resolving immediately.
+</Warning>
+
+## Endpoint
+
+`DELETE /url/shorten/:shortCodeUrl`
+
+## Path parameters
+
+<ParamField path="shortCodeUrl" type="string" required>
+  The 6-character alphanumeric short code identifying the URL to delete.
+</ParamField>
+
+## Response
+
+### 204 — No Content
+
+The short URL was successfully deleted. The response body is empty.
+
+### Error responses
+
+| Status | Body | Cause |
+|--------|------|-------|
+| `404` | `{ "message": "URL no encontrada" }` | No document with the given `shortCodeUrl` was found. |
+| `500` | `{ "message": "Internal Server Error" }` | An unexpected server-side error occurred. |
+
+## Example
+
+```bash
+curl --request DELETE \
+  --url http://localhost:3000/url/shorten/aB3xZ9
+```
+
+A `204` response has no body. You can confirm success by checking the HTTP status code.

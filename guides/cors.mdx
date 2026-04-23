@@ -1,0 +1,79 @@
+---
+title: "CORS configuration: allowed origins and production setup"
+description: "Short URL uses an allowlist CORS policy permitting localhost:4200, localhost:5173, and one configurable production origin via FRONTEND_PROD_URL."
+---
+
+The Short URL API uses an allowlist-based CORS policy. Only origins that appear in the allowed list receive a successful CORS preflight response — all other browser origins are rejected. Server-to-server requests (which carry no `Origin` header) are always allowed through regardless of the allowlist.
+
+## How the CORS middleware works
+
+The middleware is defined in `app/middlewares/cors.js`:
+
+```javascript app/middlewares/cors.js
+import cors from 'cors'
+import 'dotenv/config';
+
+const ACCEPTED_ORIGINS = [
+    'http://localhost:4200',
+    'http://localhost:5173',
+    process.env.FRONTEND_PROD_URL
+]
+
+export const corsMiddleware = ({ acceptedOrigins = ACCEPTED_ORIGINS } = {}) => cors({
+    origin: (origin, callback) => {
+
+        if (acceptedOrigins.includes(origin)) {
+            return callback(null, true)
+        }
+        
+        if (!origin) {
+            return callback(null, true)
+        }
+
+        return callback(new Error('Not Allowed by CORS'))
+    }
+})
+```
+
+The middleware checks the incoming `Origin` header against `ACCEPTED_ORIGINS`. If the origin matches, the request proceeds. If there is no `Origin` header at all, the request also proceeds. Any other origin triggers a CORS error.
+
+## Default allowed origins
+
+| Origin | Description |
+|--------|-------------|
+| `http://localhost:4200` | Angular's default dev server port |
+| `http://localhost:5173` | Vite's default dev server port |
+| `FRONTEND_PROD_URL` env var | Your production frontend URL |
+
+<Tip>
+  `http://localhost:4200` is the default port Angular CLI uses for `ng serve`. `http://localhost:5173` is the default port Vite uses for `vite dev` — this covers React, Vue, Svelte, and other Vite-based frontends out of the box during local development.
+</Tip>
+
+## Adding a production frontend origin
+
+Set the `FRONTEND_PROD_URL` environment variable to your deployed frontend URL before starting the API:
+
+```bash .env
+FRONTEND_PROD_URL=https://your-frontend.example.com
+```
+
+When the server starts, `process.env.FRONTEND_PROD_URL` is resolved into `ACCEPTED_ORIGINS`, so browser requests from that origin are permitted. If you don't set `FRONTEND_PROD_URL`, its slot in the array is `undefined` — the check `acceptedOrigins.includes(origin)` will never match `undefined` against a real origin string, so the missing variable does not open up any unintended access.
+
+## CORS error response
+
+If a browser sends a request from an origin that is not in the allowlist, the API responds with:
+
+```http
+HTTP/1.1 500 Internal Server Error
+Content-Type: application/json
+
+{
+  "message": "Not Allowed by CORS"
+}
+```
+
+The browser will also block the response and report a CORS error in the developer console.
+
+<Warning>
+  CORS restrictions only apply to **browser-based requests**. Any HTTP client that does not send an `Origin` header — including `curl`, Postman, server-side code, and automated scripts — bypasses the CORS check entirely and can call the API freely. CORS is not a substitute for authentication or network-level access control.
+</Warning>

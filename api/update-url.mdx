@@ -1,0 +1,81 @@
+---
+title: "PUT /url/shorten/:code — Update a short URL's destination"
+description: "Change the destination of an existing short code by submitting a newUrl body parameter. The short code is preserved; only originalUrl is updated."
+---
+
+Use this endpoint to point an existing short code at a different destination URL. You supply the `shortCodeUrl` in the path and the replacement URL in the request body as `newUrl`. The short code itself does not change — only `originalUrl` is updated. The response returns the updated document.
+
+## Endpoint
+
+`PUT /url/shorten/:shortCodeUrl`
+
+## Path parameters
+
+<ParamField path="shortCodeUrl" type="string" required>
+  The 6-character alphanumeric short code identifying the URL to update.
+</ParamField>
+
+## Request body
+
+<ParamField body="newUrl" type="string" required>
+  The new destination URL that the short code should resolve to.
+</ParamField>
+
+## Response
+
+### 200 — OK
+
+<ResponseField name="message" type="string">
+  Human-readable confirmation. Value: `"Url actualizada con éxito"`.
+</ResponseField>
+
+<ResponseField name="data" type="object">
+  The updated URL document.
+  <Expandable title="properties">
+    <ResponseField name="id" type="string">
+      The MongoDB document ID as a string.
+    </ResponseField>
+    <ResponseField name="url" type="string">
+      The new destination URL (the value you submitted as `newUrl`).
+    </ResponseField>
+    <ResponseField name="shortCode" type="string">
+      The 6-character short code, unchanged.
+    </ResponseField>
+    <ResponseField name="createdAt" type="string">
+      ISO 8601 timestamp of when the document was originally created.
+    </ResponseField>
+    <ResponseField name="updatedAt" type="string">
+      ISO 8601 timestamp reflecting this update.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+### Error responses
+
+| Status | Body | Cause |
+|--------|------|-------|
+| `400` | `{ "message": "La URL es obligatoria" }` | `newUrl` was not included in the request body. |
+| `404` | `{ "message": "URL no encontrada" }` | No document with the given `shortCodeUrl` was found. |
+| `500` | `{ "message": "Internal Server Error" }` | An unexpected server-side error occurred. |
+
+## Example
+
+```bash
+curl --request PUT \
+  --url http://localhost:3000/url/shorten/aB3xZ9 \
+  --header 'Content-Type: application/json' \
+  --data '{ "newUrl": "https://www.example.com/updated/destination" }'
+```
+
+```json
+{
+  "message": "Url actualizada con éxito",
+  "data": {
+    "id": "6629f1a2b4e3c10012d456ef",
+    "url": "https://www.example.com/updated/destination",
+    "shortCode": "aB3xZ9",
+    "createdAt": "2026-04-23T10:00:00.000Z",
+    "updatedAt": "2026-04-23T10:05:00.000Z"
+  }
+}
+```

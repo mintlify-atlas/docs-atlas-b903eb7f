@@ -1,0 +1,57 @@
+{
+  "projectType": "api-service",
+  "projectName": "Short URL",
+  "projectDescription": "A REST API service for creating and managing shortened URLs with access tracking and rate limiting, built with Express.js and MongoDB.",
+  "theme": "luma",
+  "primaryColor": "#3B82F6",
+  "lightColor": "#EFF6FF",
+  "darkColor": "#1D4ED8",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "configuration"]
+          },
+          {
+            "group": "Guides",
+            "pages": ["guides/deployment", "guides/rate-limiting", "guides/cors"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "URLs",
+            "pages": [
+              "api/create-short-url",
+              "api/get-original-url",
+              "api/update-url",
+              "api/delete-url",
+              "api/url-statistics"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "URL shortening with 6-character alphanumeric codes via nanoid",
+    "Access count tracking per shortened URL",
+    "Rate limiting (100 requests per 15 minutes per IP)",
+    "Configurable CORS with environment-based allowed origins",
+    "MongoDB persistence with Mongoose ODM",
+    "Docker Compose setup for local MongoDB development",
+    "Full CRUD operations on shortened URLs"
+  ],
+  "publicApiSurface": [
+    "POST /url/shorten — Create a new shortened URL",
+    "GET /url/shorten/:shortCodeUrl — Resolve a short code to its original URL",
+    "GET /url/shorten/:shortCodeUrl/stats — Retrieve access statistics for a URL",
+    "PUT /url/shorten/:shortCodeUrl — Update the original URL for a short code",
+    "DELETE /url/shorten/:shortCodeUrl — Delete a shortened URL"
+  ]
+}

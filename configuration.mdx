@@ -1,0 +1,72 @@
+---
+title: "Configure Short URL: environment variables reference"
+description: "Set up the environment variables Short URL needs to connect to MongoDB, bind to a port, and control which frontend origins CORS allows."
+---
+
+Short URL reads all of its runtime configuration from environment variables via `dotenv`. You set these variables in a `.env` file in the project root before starting the server. This page describes every variable the application requires.
+
+<Warning>
+  Never commit your `.env` file to version control. Add `.env` to your `.gitignore` to prevent accidentally exposing credentials like `MONGO_ROOT_PASSWORD`.
+</Warning>
+
+## Environment variables
+
+<ParamField path="PORT" type="number" required>
+  The port the Express server listens on. Set this to any available port on your machine.
+
+  ```
+  PORT=3000
+  ```
+</ParamField>
+
+<ParamField path="MONGO_URI" type="string" required>
+  The full MongoDB connection string. The server uses this to connect via Mongoose. If MongoDB is unavailable at startup, the process exits immediately.
+
+  ```
+  MONGO_URI=mongodb://admin:secret@localhost:27017/shorturl?authSource=admin
+  ```
+</ParamField>
+
+<ParamField path="MONGO_ROOT_USER" type="string" required>
+  The MongoDB root username. Docker Compose reads this value to initialize the MongoDB container with `MONGO_INITDB_ROOT_USERNAME`.
+
+  ```
+  MONGO_ROOT_USER=admin
+  ```
+</ParamField>
+
+<ParamField path="MONGO_ROOT_PASSWORD" type="string" required>
+  The MongoDB root password. Docker Compose reads this value to set `MONGO_INITDB_ROOT_PASSWORD` on the container.
+
+  ```
+  MONGO_ROOT_PASSWORD=secret
+  ```
+</ParamField>
+
+<ParamField path="FRONTEND_PROD_URL" type="string" required>
+  The production frontend origin that the CORS middleware allows. The server always permits `http://localhost:4200` and `http://localhost:5173` for local development. Set this variable to allow your deployed frontend.
+
+  ```
+  FRONTEND_PROD_URL=https://yourapp.com
+  ```
+</ParamField>
+
+## Sample `.env` file
+
+Copy this template into your project root and fill in your own values:
+
+```bash .env
+PORT=3000
+MONGO_URI=mongodb://admin:secret@localhost:27017/shorturl?authSource=admin
+MONGO_ROOT_USER=admin
+MONGO_ROOT_PASSWORD=secret
+FRONTEND_PROD_URL=https://yourapp.com
+```
+
+<Tip>
+  When using the Docker Compose setup, make sure the username and password in `MONGO_URI` match `MONGO_ROOT_USER` and `MONGO_ROOT_PASSWORD` exactly. The `authSource=admin` parameter is required because Docker Compose creates the root user in the `admin` database by default. A mismatched credential will cause the server to exit on startup.
+</Tip>
+
+## How configuration is loaded
+
+`PORT` is exported from `app/config/config.js`, which imports `dotenv/config` to load `.env` automatically. `MONGO_URI` is read directly in `app/config/db.js`. `FRONTEND_PROD_URL` is read in `app/middlewares/cors.js`. All three files call `dotenv/config` at import time, so the `.env` file must exist in the project root before you start the server.
